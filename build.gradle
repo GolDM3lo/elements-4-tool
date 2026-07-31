@@ -1,0 +1,154 @@
+plugins {
+	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+	id 'maven-publish'
+	// Veroeffentlichen auf Modrinth: ./gradlew modrinth
+	id 'com.modrinth.minotaur' version '2.+'
+}
+
+version = project.mod_version
+group = project.maven_group
+
+repositories {
+	// Mod Menu (nur zum Kompilieren der ESC -> Mods -> Einstellungen-Anbindung)
+	maven {
+		name = 'Terraformers'
+		url = 'https://maven.terraformersmc.com/releases'
+	}
+
+	// Add repositories to retrieve artifacts from in here.
+	// You should only use this when depending on other mods because
+	// Loom adds the essential maven repositories to download Minecraft and libraries from automatically.
+	// See https://docs.gradle.org/current/userguide/declaring_repositories.html
+	// for more information about repositories.
+}
+
+loom {
+	splitEnvironmentSourceSets()
+
+	mods {
+		"elements_4_tool" {
+			sourceSet sourceSets.main
+			sourceSet sourceSets.client
+		}
+	}
+}
+
+dependencies {
+	// To change the versions see the gradle.properties file
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+
+	// Fabric API. This is technically optional, but you probably want it anyway.
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+	// Mod Menu: nur Compile-Abhängigkeit. Der "modmenu"-Entrypoint wird von Fabric
+	// ausschließlich geladen, wenn Mod Menu installiert ist – ohne Mod Menu läuft
+	// die Mod also unverändert weiter, sie wird nur nicht mitgeliefert.
+	compileOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
+}
+
+processResources {
+	def version = project.version
+	inputs.property "version", version
+
+	filesMatching("fabric.mod.json") {
+		expand "version": version
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 25
+}
+
+java {
+	// Loom will automatically attach sourcesJar to a RemapSourcesJar task and to the "build" task
+	// if it is present.
+	// If you remove this line, sources will not be generated.
+	withSourcesJar()
+
+	// Verlangt ein JDK 25 als Toolchain; via foojay-Resolver wird es bei Bedarf
+	// automatisch heruntergeladen (siehe settings.gradle).
+	toolchain {
+		languageVersion = JavaLanguageVersion.of(25)
+	}
+
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
+}
+
+jar {
+	def projectName = project.name
+	inputs.property "projectName", projectName
+
+	from("LICENSE") {
+		rename { "${it}_$projectName"}
+	}
+}
+
+/*
+ * Veroeffentlichen auf Modrinth.
+ *
+ *   MODRINTH_TOKEN=... ./gradlew modrinth            -> neue Version hochladen
+ *   MODRINTH_TOKEN=... ./gradlew modrinthSyncBody    -> Projektbeschreibung aus MODRINTH.md
+ *
+ * Erst dadurch bekommt die Mod im Launcher einen Update-Knopf: PrismLauncher legt zu
+ * jeder von Modrinth installierten Mod eine mods/.index/<slug>.pw.toml mit einem
+ * [update.modrinth]-Block an und vergleicht darueber die Versionen. Eine von Hand
+ * hineinkopierte .jar hat das nicht und bleibt fuer den Launcher unsichtbar.
+ */
+modrinth {
+	token = System.getenv("MODRINTH_TOKEN")
+	projectId = project.modrinth_id
+	versionNumber = project.mod_version
+	versionName = "Elements 4 Tool ${project.mod_version}"
+	versionType = "release"
+
+	// Loom 1.17 remappt nicht mehr, es gibt also keinen remapJar-Task:
+	// das fertige Artefakt kommt direkt aus `jar`.
+	uploadFile = tasks.jar
+	additionalFiles = [tasks.sourcesJar]
+
+	gameVersions = ["26.1", "26.1.1", "26.1.2"]
+	loaders = ["fabric"]
+
+	// Nur der Abschnitt der aktuellen Version aus CHANGELOG.md
+	changelog = provider { changelogFor(project.mod_version) }
+	syncBodyFrom = provider { file("MODRINTH.md").getText("UTF-8") }
+
+	dependencies {
+		required.project "fabric-api"
+		optional.project "modmenu"
+	}
+}
+
+tasks.named("modrinth") {
+	dependsOn tasks.named("build")
+}
+
+/** Liest den Abschnitt "## <version>" aus CHANGELOG.md; ohne Treffer die ganze Datei. */
+String changelogFor(String version) {
+	File file = file("CHANGELOG.md")
+	if (!file.exists()) {
+		return "Siehe README."
+	}
+	String text = file.getText("UTF-8")
+	def matcher = text =~ /(?ms)^## \Q${version}\E.*?(?=^## |\z)/
+	return matcher.find() ? matcher.group().trim() : text
+}
+
+// configure the maven publication
+publishing {
+	publications {
+		create("mavenJava", MavenPublication) {
+			from components.java
+		}
+	}
+
+	// See https://docs.gradle.org/current/userguide/publishing_maven.html for information on how to set up publishing.
+	repositories {
+		// Add repositories to publish to here.
+		// Notice: This block does NOT have the same function as the block in the top level.
+		// The repositories here will be used for publishing your artifact, not for
+		// retrieving dependencies.
+	}
+}

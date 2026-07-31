@@ -1,0 +1,10 @@
+{
+	"hello_there": {
+		"sounds": [
+			{
+				"name": "elements_4_tool:hello_there",
+				"stream": false
+			}
+		]
+	}
+}

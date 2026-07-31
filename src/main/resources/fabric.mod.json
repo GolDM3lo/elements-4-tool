@@ -1,0 +1,33 @@
+{
+	"schemaVersion": 1,
+	"id": "elements_4_tool",
+	"version": "${version}",
+	"name": "Elements 4 Tool",
+	"description": "Client-seitige Reminder für versteckte Cooldowns auf dem Elements-4-Server. Autominer: meldet, wenn der Cooldown des Werkzeugs abgelaufen ist. Waldgeist: zeigt den unsichtbaren 60s-Cooldown des Bernstein-Beutels. Jede Funktion mit eigenem Ton, eigener Farbe und eigenem Schalter unter ESC -> Mods -> Elements 4 Tool.",
+	"authors": [
+		"m3lo"
+	],
+	"license": "CC0-1.0",
+	"icon": "assets/elements_4_tool/icon.png",
+	"environment": "client",
+	"entrypoints": {
+		"main": [
+			"de.grandlinelab.elements4.Elements4ToolCommon"
+		],
+		"client": [
+			"de.grandlinelab.elements4.Elements4ToolClient"
+		],
+		"modmenu": [
+			"de.grandlinelab.elements4.Elements4ModMenuIntegration"
+		]
+	},
+	"depends": {
+		"fabricloader": ">=0.19.3",
+		"minecraft": "~26.1",
+		"java": ">=25",
+		"fabric-api": "*"
+	},
+	"suggests": {
+		"modmenu": ">=18.0.0"
+	}
+}
