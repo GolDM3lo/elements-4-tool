@@ -24,7 +24,7 @@ TITLE="Elements 4 Tool"
 SUMMARY="Zeigt die versteckten Cooldowns des Elements-4-Servers an: Autominer-Werkzeuge und den Bernstein-Beutel fuer den Waldgeist."
 ICON="src/main/resources/assets/elements_4_tool/icon.png"
 API="https://api.modrinth.com/v2"
-AGENT="grandlinelab/elements-4-tool (github.com/m3lo)"
+AGENT="grandlinelab/elements-4-tool (github.com/GolDM3lo/elements-4-tool)"
 
 echo "Lege Projekt '$SLUG' an ..."
 
